@@ -5,13 +5,13 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=honk
-PKG_VERSION:=2026.11.29
+PKG_VERSION:=2026.12.01
 PKG_RELEASE:=1
 
 # Pinned honk-core revision (daeuniverse/honk main), cross-compiled by
 # ci/build-core.sh. The per-architecture asset/hash are filled by that script;
 # keep a committed fallback so the feed still evaluates without a staging run.
-CORE_COMMIT:=912157fea4685e5a78b9e3aa96e22f7a9e6c1ddc
+CORE_COMMIT:=8b0687bc0212713c0e22d6ad0d0d1575f1873e22
 
 -include $(CURDIR)/generated-stage.mk
 
