@@ -848,6 +848,36 @@ printf 'pub fn f() {}\n' > "$source_dir/crates/honk-core/src/lib.rs"
 bash ci/honk-timespec-patch.sh "$source_dir" >/dev/null
 BASH
 
+# 32-bit layout assertions: upstream only builds 64-bit targets, so a
+# pointer-sized struct is asserted against a literal 8 (see the script).
+bash -n ci/honk-32bit-patch.sh
+grep -Fq 'ci/honk-32bit-patch.sh' ci/build-core.sh || {
+	echo 'the core build must patch the 64-bit layout assertions through ci/honk-32bit-patch.sh' >&2
+	exit 1
+}
+bash <<'BASH'
+set -eu
+patch_dir=$(mktemp -d)
+trap 'rm -rf "$patch_dir"' EXIT
+source_dir="$patch_dir/source"
+obs="$source_dir/crates/honk-core/src/control/connection/observation.rs"
+mkdir -p "$(dirname "$obs")"
+cat > "$obs" <<'OBS_RS'
+const _: () = assert!(size_of::<PacketRouteSlot>() == 8);
+OBS_RS
+bash ci/honk-32bit-patch.sh "$source_dir" >/dev/null
+grep -qF 'assert!(size_of::<PacketRouteSlot>() == size_of::<usize>());' "$obs" || {
+	echo 'the 32-bit patch did not rewrite the PacketRouteSlot assertion' >&2
+	exit 1
+}
+# Idempotent: a second run finds nothing and must not fail.
+bash ci/honk-32bit-patch.sh "$source_dir" >/dev/null
+# A tree without the assertion is not a failure.
+printf 'pub fn f() {}
+' > "$obs"
+bash ci/honk-32bit-patch.sh "$source_dir" >/dev/null
+BASH
+
 # The packaging and the runtime smoke tests are part of the pull request
 # pipeline: a packaging defect must not wait for the next release.
 test -f ci/smoke-native-api.sh

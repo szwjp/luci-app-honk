@@ -166,6 +166,9 @@ bash "$ROOT/ci/aya-patch.sh" "$CARGO_HOME" "$WORK_DIR/source/Cargo.lock"
 # has to start from zeroed(). The patcher scans the tree rather than a path
 # because upstream moved the pattern between pins (see the script).
 bash "$ROOT/ci/honk-timespec-patch.sh" "$WORK_DIR/source"
+# Upstream's compile-time layout assertions assume 64-bit pointers; on armv7
+# they have to be expressed in pointer-width terms (see the script).
+bash "$ROOT/ci/honk-32bit-patch.sh" "$WORK_DIR/source"
 
 for arch in $CORE_ARCHS; do
 	target="${TARGETS[$arch]}"
